@@ -10,6 +10,9 @@ param minInstances int = 1
 
 param maxInstances int = 3
 
+@description('Front Door profile id (X-Azure-FDID). Set: production only answers requests that came through that Front Door.')
+param frontDoorId string = ''
+
 resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
   name: '${prefix}-plan-${suffix}'
   location: location
@@ -37,11 +40,32 @@ var siteProperties = {
   }
 }
 
+var frontDoorOnly = empty(frontDoorId) ? {} : {
+  ipSecurityRestrictionsDefaultAction: 'Deny'
+  ipSecurityRestrictions: [
+    {
+      name: 'front-door'
+      priority: 100
+      action: 'Allow'
+      tag: 'ServiceTag'
+      ipAddress: 'AzureFrontDoor.Backend'
+      headers: {
+        'x-azure-fdid': [
+          frontDoorId
+        ]
+      }
+    }
+  ]
+  scmIpSecurityRestrictionsUseMain: false
+}
+
 resource site 'Microsoft.Web/sites@2024-04-01' = {
   name: '${prefix}-web-${suffix}'
   location: location
   kind: 'app,linux'
-  properties: siteProperties
+  properties: union(siteProperties, {
+    siteConfig: union(siteProperties.siteConfig, frontDoorOnly)
+  })
 }
 
 resource staging 'Microsoft.Web/sites/slots@2024-04-01' = {

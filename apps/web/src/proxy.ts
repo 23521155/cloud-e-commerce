@@ -8,7 +8,18 @@ import { refreshSession } from "@/lib/user-api";
 // access token needs it.
 const RENEW_BEFORE_SECONDS = 30;
 
+const REGION = process.env.REGION_NAME;
+
+function withRegion(response: NextResponse) {
+  if (REGION) response.headers.set("x-served-region", REGION);
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
+  return withRegion(await renew(request));
+}
+
+async function renew(request: NextRequest) {
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
   if (!refreshToken) return NextResponse.next();
 

@@ -279,7 +279,7 @@ resource order 'Microsoft.App/containerApps@2024-03-01' = {
             // Online payment stays off until the VNPay sandbox keys are added.
             { name: 'VNPAY_TMN_CODE', value: '' }
             { name: 'VNPAY_HASH_SECRET', value: '' }
-            { name: 'VNPAY_RETURN_URL', value: 'https://${webHostName}/checkout/vnpay-return' }
+            { name: 'VNPAY_RETURN_URL', value: '${webUrl}/checkout/vnpay-return' }
             { name: 'VNPAY_CONFIRM_ON_RETURN', value: 'false' }
             // Reads user-email-verified: guest orders join the account whose email was confirmed.
             { name: 'STORAGE_CONNECTION_STRING', secretRef: 'storage-connection-string' }

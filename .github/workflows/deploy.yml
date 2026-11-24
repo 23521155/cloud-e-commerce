@@ -301,6 +301,8 @@ jobs:
           curl --fail --retry 10 --retry-delay 10 --retry-all-errors -sS "https://$gw/health"
           # Through the gateway to user-service, which also checks its database.
           curl --fail --retry 10 --retry-delay 10 --retry-all-errors -sS "https://$gw/api/users/health"
+          fd=$(az afd endpoint list -g "${{ matrix.rg }}" --profile-name "$(az afd profile list -g "${{ matrix.rg }}" --query "[0].name" -o tsv)" --query "[0].hostName" -o tsv 2>/dev/null || true)
+          if [ -n "$fd" ]; then web="$fd"; fi
           curl --fail --retry 10 --retry-delay 10 --retry-all-errors -sS -o /dev/null "https://$web/"
           echo "web:     https://$web" >> "$GITHUB_STEP_SUMMARY"
           echo "gateway: https://$gw" >> "$GITHUB_STEP_SUMMARY"

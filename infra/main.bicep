@@ -145,6 +145,20 @@ module communication 'modules/communication.bicep' = {
   }
 }
 
+@description('Put the web app behind an Azure Front Door profile in this resource group.')
+param deployFrontDoor bool = true
+
+@description('Web app host names in other regions that Front Door also sends traffic to.')
+param extraWebHostNames array = []
+
+module frontDoor 'modules/frontdoor-profile.bicep' = if (deployApps && deployFrontDoor) {
+  name: 'frontdoor-profile'
+  params: {
+    prefix: prefix
+    suffix: suffix
+  }
+}
+
 module webApp 'modules/appservice.bicep' = if (deployApps) {
   name: 'appservice'
   params: {
@@ -152,6 +166,16 @@ module webApp 'modules/appservice.bicep' = if (deployApps) {
     prefix: prefix
     suffix: suffix
     skuName: webSku
+    frontDoorId: frontDoor.?outputs.frontDoorId ?? ''
+  }
+}
+
+module frontDoorRoutes 'modules/frontdoor-routes.bicep' = if (deployApps && deployFrontDoor) {
+  name: 'frontdoor-routes'
+  params: {
+    profileName: frontDoor!.outputs.profileName
+    endpointName: frontDoor!.outputs.endpointName
+    webHostNames: concat([webApp!.outputs.hostName], extraWebHostNames)
   }
 }
 
@@ -181,7 +205,7 @@ module containerApps 'modules/containerapps.bicep' = if(deployApps) {
     sepayAccountName: sepayAccountName
     imageTag: imageTag
     storageAccountName: storage.outputs.name
-    customDomain: customDomain
+    customDomain: !empty(customDomain) ? customDomain : (frontDoor.?outputs.hostName ?? '')
   }
 }
 
@@ -191,6 +215,7 @@ module webAppSettings 'modules/appservice-settings.bicep' = if (deployApps) {
     siteName: webApp!.outputs.name
     gatewayUrl: containerApps!.outputs.gatewayUrl
     redisName: redis.outputs.name
+    regionName: location
   }
 }
 
@@ -224,5 +249,6 @@ output registryLoginServer string = registry.outputs.loginServer
 output sqlServerFqdn string = sql.outputs.serverFqdn
 output webAppName string = webApp.?outputs.name ?? ''
 output webUrl string = deployApps ? 'https://${webApp!.outputs.hostName}' : ''
+output frontDoorUrl string = 'https://${frontDoor.?outputs.hostName ?? ''}'
 output gatewayUrl string = containerApps.?outputs.gatewayUrl ?? ''
 output functionAppName string = functions.outputs.name
